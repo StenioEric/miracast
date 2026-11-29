@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { activities, activityProgress, expeditionPhases, phaseIndex } from "../../domain/expedition";
 import type { ExpeditionStep } from "../../domain/expedition";
+import { activityHints } from "../../domain/questions";
 import { DraMiraAvatar } from "../DraMiraAvatar/DraMiraAvatar";
 import { PageHeader, PageLayout } from "../PageLayout/PageLayout";
 import { ProgressIndicator } from "../ProgressIndicator/ProgressIndicator";
@@ -29,6 +30,7 @@ export function ActivityLayout({
   const progress = activityProgress(step);
   const phaseNumber = phaseIndex(step);
   const phase = expeditionPhases[phaseNumber];
+  const hint = activityHints[step];
   const header = (
     <PageHeader title={title ?? activity?.title} label={phase ? `Fase ${phaseNumber + 1} · ${phase.title}` : stage}>
       {phase && <>
@@ -55,6 +57,10 @@ export function ActivityLayout({
           <p>{guidance}</p>
         </div>
       </aside>}
+      {hint && <details className="activity-hint">
+        <summary><span aria-hidden="true">💡</span> Dica da Dra. Mira</summary>
+        <p>{hint}</p>
+      </details>}
       {children}
       <StudentWorkStatus />
     </PageLayout>

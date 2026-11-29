@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
 import { expeditionPhases, expeditionSteps, nextStep, phaseIndex } from "../src/domain/expedition.ts";
+import { activityHints } from "../src/domain/questions.ts";
 
 const databaseHost = "https://miracast-test.invalid";
 
@@ -194,6 +195,25 @@ async function checkPhaseStyle(page, step, reducedMotion = false) {
     track: "rgb(40, 44, 41)",
     border: "2px solid rgb(255, 255, 255)",
   }, step);
+}
+
+async function checkActivityHint(page, step) {
+  const hint = page.locator(".activity-hint");
+  const phase = phaseIndex(step);
+  if (phase < 0 || phase > 1) {
+    assert.equal(await hint.count(), 0, step);
+    return;
+  }
+
+  assert.equal(await hint.count(), 1, step);
+  const summary = hint.locator("summary");
+  const content = hint.locator("p");
+  assert.equal(await content.isVisible(), false, step);
+  await summary.click();
+  await wait(content);
+  assert.equal(await content.textContent(), activityHints[step], step);
+  await summary.press("Enter");
+  assert.equal(await content.isVisible(), false, step);
 }
 
 async function checkSuperpositionViewer(page) {
@@ -446,9 +466,11 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   await button(teacher, "Iniciar expedição").click();
   await button(student, "Aceitar a expedição").click();
   await wait(text(student, "Girar o objeto muda sua identidade ou apenas o ângulo de observação?"));
+  await checkActivityHint(student, "protocol");
   await button(student, "Iniciar fase 1").click();
   await wait(text(student, "Atividade 1 de 18"));
   await checkPhaseStyle(student, "classification");
+  await checkActivityHint(student, "classification");
   await student.emulateMedia({ reducedMotion: "reduce" });
   await checkPhaseStyle(student, "classification", true);
   await student.emulateMedia({ reducedMotion: "no-preference" });
@@ -463,6 +485,8 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   await checkPhaseStyle(student, "rotation-identity");
   const explanation = "O cubo continua sendo o mesmo objeto depois de girar.";
   await student.locator("textarea").fill(explanation);
+  await checkActivityHint(student, "rotation-identity");
+  assert.equal(await student.locator("textarea").inputValue(), explanation);
   api.failReads(true);
   await wait(text(student, "Conexão temporariamente indisponível. O que você digitou continua nesta tela."));
   assert.equal(await student.locator("textarea").inputValue(), explanation);
@@ -489,6 +513,7 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
     if (index < 2) continue;
     await wait(text(student, `Atividade ${index + 1} de 18`));
     await checkPhaseStyle(student, step);
+    await checkActivityHint(student, step);
     if (step === "build-molecule") {
       for (const atom of ["H", "Cl", "Br", "F"]) await button(student, atom).click();
     }

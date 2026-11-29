@@ -12,6 +12,18 @@ export type Question = {
   correct: number;
 };
 
+export const activityHints: Partial<Record<ExpeditionStep, string>> = {
+  classification: "Imagine olhar cada representação de lado. Em quais delas a profundidade faz parte da forma?",
+  "rotation-identity": "Imagine marcar uma face do cubo antes de girá-lo. Depois do giro, o que aconteceu com essa face e com as arestas ao redor dela?",
+  "axis-rotation": "Compare a base e a ponta da pirâmide antes e depois do giro. O que acontece com as faces que ligam a base à ponta?",
+  qv1: "Imagine girar um livro fechado sobre a mesa. Observe para onde o título aponta e se o livro precisa se deformar para girar.",
+  qv1b: "Coloque as duas mãos com as palmas para cima. Gire uma delas e tente alinhar os polegares e os outros dedos ao mesmo tempo.",
+  "build-molecule": "Ao preencher as quatro posições, compare os símbolos escolhidos. Quantos ligantes diferentes ficaram ligados ao carbono?",
+  "repeat-ligand": "Compare os símbolos dos ligantes antes e depois da troca. O número de ligações e o número de tipos de ligantes mudam da mesma forma?",
+  "identify-chiral": "Em cada modelo, percorra as quatro ligações do carbono e procure símbolos que aparecem mais de uma vez.",
+  qv2: "Nas listas entre parênteses, conte os tipos de átomos ligados ao carbono em cada opção. Compare esse número com o total de posições ocupadas.",
+};
+
 export const questions = {
   "axis-rotation": {
     prompt: "Ao girar em torno do seu eixo, a pirâmide mudou de forma?",
