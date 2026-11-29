@@ -6,6 +6,7 @@ import { Button } from "../../components/Button/Button";
 import { ContentCard } from "../../components/ContentCard/ContentCard";
 import { DraMiraAvatar } from "../../components/DraMiraAvatar/DraMiraAvatar";
 import { PageFooter, PageHeader, PageLayout } from "../../components/PageLayout/PageLayout";
+import { CompletionCrystal } from "./CompletionCrystal";
 import "./MestreDoQuiral.css";
 
 type MestreDoQuiralProps = {
@@ -52,6 +53,8 @@ export function MestreDoQuiral({ answers, studentName, onFinish }: MestreDoQuira
           <figcaption>— Dra. Mira</figcaption>
         </figure>
       </ContentCard>
+
+      <CompletionCrystal />
 
       <Button variant="secondary" onClick={() => window.print()}>Imprimir ou salvar certificado em PDF</Button>
 

@@ -105,7 +105,8 @@ test("o certificado de conclusão usa o nome do aluno e apresenta as cinco conqu
   assert.deepEqual(phases, ["1", "2", "3", "4", "5"]);
   assert.match(markup, /1 de 1 respostas avaliadas corretas/);
   assert.match(markup, /Imprimir ou salvar certificado em PDF/);
-  assert.doesNotMatch(markup, /Explorar o cristal em 3D|<canvas|<dialog/);
+  assert.match(markup, /<canvas[^>]*hidden=""/);
+  assert.doesNotMatch(markup, /Explorar o cristal em 3D|<dialog/);
   assert.match(markup, /Rever respostas e explicações/);
   assert.match(markup, /<footer class="page-footer"><button[^>]*>.*SAIR<\/button>/);
 });

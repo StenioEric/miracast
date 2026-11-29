@@ -550,14 +550,33 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
 
   await wait(heading(student, "Mestre do Cristal!"));
   await wait(text(student, "Maria da Silva"));
+  const rewardCrystal = student.locator(".master-certificate + .master-crystal");
+  const crystalCanvas = rewardCrystal.locator("canvas");
+  const captureCrystal = async () => {
+    await student.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    return crystalCanvas.screenshot();
+  };
+
+  await wait(crystalCanvas);
+  assert.equal(await rewardCrystal.locator("button").count(), 0);
+  const initialCrystal = await captureCrystal();
+  assert.notDeepEqual(await captureCrystal(), initialCrystal);
+  await student.emulateMedia({ reducedMotion: "reduce" });
+  const rotatingCrystal = await captureCrystal();
+  assert.notDeepEqual(await captureCrystal(), rotatingCrystal);
+  await student.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(await text(student, "Código pessoal de retomada").count(), 0);
   await text(student, "Rever respostas e explicações").click();
   await wait(text(student, "Os ligantes ocupam posições espelhadas."));
   assert.equal(await button(student, "Explorar o cristal em 3D").count(), 0);
   await student.emulateMedia({ media: "print" });
   assert.equal(await student.locator(".master-certificate").isVisible(), true);
+  assert.equal(await rewardCrystal.isVisible(), false);
   assert.equal(await heading(student, "Conquistas da Expedição").isVisible(), false);
   await student.emulateMedia({ media: null });
+  await crystalCanvas.evaluate((canvas) => canvas.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+  await wait(rewardCrystal.locator("img"));
+  assert.equal(await crystalCanvas.isVisible(), false);
 
   await wait(text(teacher.getByRole("listitem"), "Concluiu"));
   await teacher.getByLabel("Filtrar por situação").selectOption("complete");
