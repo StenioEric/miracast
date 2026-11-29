@@ -174,13 +174,26 @@ const phaseBackgrounds = [
 async function checkPhaseStyle(page, step, reducedMotion = false) {
   const index = phaseIndex(step);
   const layout = page.locator(`main[data-phase="${index + 1}"]`);
-  const { background, animation } = await layout.evaluate((element) => ({
-    background: getComputedStyle(element).backgroundColor,
-    animation: getComputedStyle(element.querySelector(".page-header")).animationName,
-  }));
+  const { background, animation, progress } = await layout.evaluate((element) => {
+    const bar = getComputedStyle(element.querySelector("progress"));
+    return {
+      background: getComputedStyle(element).backgroundColor,
+      animation: getComputedStyle(element.querySelector(".page-header")).animationName,
+      progress: {
+        fill: bar.accentColor,
+        track: bar.backgroundColor,
+        border: bar.borderTop,
+      },
+    };
+  });
 
   assert.equal(background, phaseBackgrounds[index], step);
   assert.equal(animation, !reducedMotion && expeditionPhases[index].first === step ? "activity-phase-enter" : "none", step);
+  assert.deepEqual(progress, {
+    fill: "rgb(255, 248, 219)",
+    track: "rgb(40, 44, 41)",
+    border: "2px solid rgb(255, 255, 255)",
+  }, step);
 }
 
 async function checkSuperpositionViewer(page) {

@@ -1,3 +1,9 @@
+.page[data-phase] {
+  --progress-track: var(--ink);
+  --progress-fill: var(--cream);
+  --progress-border: var(--border-size) solid var(--white);
+}
+
 .page[data-phase="2"] {
   --page-bg: #4a2a82;
 }

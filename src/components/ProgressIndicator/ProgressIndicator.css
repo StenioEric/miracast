@@ -1,14 +1,21 @@
 .expedition-progress {
+  --progress-color: var(--progress-fill, var(--purple));
+  --progress-background: var(--progress-track, var(--surface-muted));
+  appearance: none;
   display: block;
   width: min(100%, 20rem);
-  height: .625rem;
-  border: 0;
+  height: .875rem;
+  border: var(--progress-border, 0);
   border-radius: var(--radius-pill);
   overflow: hidden;
-  background: var(--surface-muted);
-  accent-color: var(--purple);
+  background: var(--progress-background);
+  accent-color: var(--progress-color);
 }
 
-.expedition-progress::-webkit-progress-bar { background: var(--surface-muted); }
-.expedition-progress::-webkit-progress-value { background: var(--purple); }
-.expedition-progress::-moz-progress-bar { background: var(--purple); }
+.expedition-progress::-webkit-progress-bar { background: var(--progress-background); }
+.expedition-progress::-webkit-progress-value { background: var(--progress-color); }
+.expedition-progress::-moz-progress-bar { background: var(--progress-color); }
+
+@media (forced-colors: active) {
+  .expedition-progress { appearance: auto; }
+}
