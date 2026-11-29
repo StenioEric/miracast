@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,12 +9,17 @@ import { createServer } from "vite";
 
 import { questions } from "../src/domain/questions.ts";
 
+const cacheDir = await mkdtemp(join(tmpdir(), "miracast-interface-vite-"));
 const server = await createServer({
   appType: "custom",
+  cacheDir,
   server: { middlewareMode: true, watch: null, ws: false },
   optimizeDeps: { noDiscovery: true },
 });
-after(() => server.close());
+after(async () => {
+  await server.close();
+  await rm(cacheDir, { recursive: true, force: true });
+});
 
 test("a questão usa o enunciado como legenda e mantém a ação inicial desabilitada", async () => {
   const { ChoiceQuestion } = await server.ssrLoadModule("/src/components/ActivityResponse/ActivityResponse.tsx");
