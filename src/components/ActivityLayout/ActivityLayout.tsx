@@ -42,6 +42,7 @@ export function ActivityLayout({
     <PageLayout
       frame={frameInContent ? undefined : frame ?? activity?.frame}
       theme={introductory ? "intro" : "expedition"}
+      phase={phase ? phaseNumber + 1 : undefined}
       className={className}
       header={header}
       footer={footer}

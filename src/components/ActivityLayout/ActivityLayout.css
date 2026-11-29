@@ -1,3 +1,19 @@
+.page[data-phase="2"] {
+  --page-bg: #4a2a82;
+}
+
+.page[data-phase="3"] {
+  --page-bg: #3d5598;
+}
+
+.page[data-phase="4"] {
+  --page-bg: #a62b40;
+}
+
+.page[data-phase="5"] {
+  --page-bg: #194c63;
+}
+
 .activity-guide {
   display: flex;
   align-items: flex-start;
@@ -56,6 +72,27 @@
 .activity-objective {
   padding-inline-start: var(--space-3);
   border-inline-start: .25rem solid var(--purple);
+}
+
+.page[data-phase]:not([data-phase="1"]) .activity-objective {
+  border-inline-start-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-phase]:has(.activity-objective) :is(.page-header, .activity-objective) {
+    animation: activity-phase-enter 450ms ease-out;
+  }
+}
+
+@keyframes activity-phase-enter {
+  from {
+    opacity: .25;
+    transform: translateY(.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .student-work:not(:has(p:not(:empty), button)) {

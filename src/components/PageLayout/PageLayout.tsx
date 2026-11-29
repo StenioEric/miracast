@@ -7,6 +7,7 @@ import "./PageLayout.css";
 type PageLayoutProps = {
   frame?: string;
   theme?: "blue" | "intro" | "expedition";
+  phase?: number;
   className?: string;
   illustration?: string;
   header: ReactNode;
@@ -15,10 +16,14 @@ type PageLayoutProps = {
 };
 
 export function PageLayout({
-  frame, theme = "blue", className, illustration = decoration, header, footer, children,
+  frame, theme = "blue", phase, className, illustration = decoration, header, footer, children,
 }: PageLayoutProps) {
   return (
-    <main className={["page", `page--${theme}`, className].filter(Boolean).join(" ")} data-node-id={frame}>
+    <main
+      className={["page", `page--${theme}`, className].filter(Boolean).join(" ")}
+      data-node-id={frame}
+      data-phase={phase}
+    >
       <div className="page__decoration" aria-hidden="true">
         <img src={illustration} alt="" />
       </div>

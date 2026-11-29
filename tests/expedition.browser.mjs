@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
-import { expeditionSteps, nextStep } from "../src/domain/expedition.ts";
+import { expeditionPhases, expeditionSteps, nextStep, phaseIndex } from "../src/domain/expedition.ts";
 
 const databaseHost = "https://miracast-test.invalid";
 
@@ -162,6 +162,26 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const text = (page, value) => page.getByText(value, { exact: true });
 const heading = (page, name) => page.getByRole("heading", { name, exact: true });
 const wait = (locator) => locator.waitFor({ state: "visible" });
+
+const phaseBackgrounds = [
+  "rgb(23, 111, 105)",
+  "rgb(74, 42, 130)",
+  "rgb(61, 85, 152)",
+  "rgb(166, 43, 64)",
+  "rgb(25, 76, 99)",
+];
+
+async function checkPhaseStyle(page, step, reducedMotion = false) {
+  const index = phaseIndex(step);
+  const layout = page.locator(`main[data-phase="${index + 1}"]`);
+  const { background, animation } = await layout.evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    animation: getComputedStyle(element.querySelector(".page-header")).animationName,
+  }));
+
+  assert.equal(background, phaseBackgrounds[index], step);
+  assert.equal(animation, !reducedMotion && expeditionPhases[index].first === step ? "activity-phase-enter" : "none", step);
+}
 
 async function checkSuperpositionViewer(page) {
   const trigger = button(page, "Abrir visualização molecular 3D");
@@ -324,7 +344,7 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   t.after(() => browser.close());
   const api = classroomApi();
   async function pageInNewContext() {
-    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, reducedMotion: "no-preference" });
     context.setDefaultTimeout(12_000);
     await context.route(databaseHost + "/**", api.respond);
     await context.addInitScript(() => {
@@ -415,6 +435,10 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   await wait(text(student, "Girar o objeto muda sua identidade ou apenas o ângulo de observação?"));
   await button(student, "Iniciar fase 1").click();
   await wait(text(student, "Atividade 1 de 18"));
+  await checkPhaseStyle(student, "classification");
+  await student.emulateMedia({ reducedMotion: "reduce" });
+  await checkPhaseStyle(student, "classification", true);
+  await student.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(await text(student, "Ver percurso").count(), 0);
   assert.equal(await text(student, "Consultar caderno de campo").count(), 0);
   assert.equal(await text(student, "Código pessoal de retomada").count(), 0);
@@ -423,6 +447,7 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   await button(student, "Continuar").click();
 
   await wait(text(student, "Atividade 2 de 18"));
+  await checkPhaseStyle(student, "rotation-identity");
   const explanation = "O cubo continua sendo o mesmo objeto depois de girar.";
   await student.locator("textarea").fill(explanation);
   api.failReads(true);
@@ -450,6 +475,7 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   for (const [index, step] of numbered.entries()) {
     if (index < 2) continue;
     await wait(text(student, `Atividade ${index + 1} de 18`));
+    await checkPhaseStyle(student, step);
     if (step === "build-molecule") {
       for (const atom of ["H", "Cl", "Br", "F"]) await button(student, atom).click();
     }
