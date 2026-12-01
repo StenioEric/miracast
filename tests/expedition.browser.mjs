@@ -210,6 +210,50 @@ async function checkPhaseStyle(page, step, reducedMotion = false) {
   }, step);
 }
 
+async function checkPhaseTransition(page, step, reducedMotion = false) {
+  const index = phaseIndex(step);
+  const transition = page.locator(".phase-transition");
+  if (expeditionPhases[index]?.first !== step) {
+    assert.equal(await transition.count(), 0, step);
+    return;
+  }
+
+  await wait(transition);
+  assert.equal(await transition.textContent(), `Fase ${index + 1}${expeditionPhases[index].title}`);
+  const backdrop = await transition.evaluate((overlay) => {
+    const style = getComputedStyle(overlay);
+    return {
+      blur: style.backdropFilter,
+      duration: style.animationDuration,
+      pointerEvents: style.pointerEvents,
+      coversViewport: overlay.offsetWidth === innerWidth && overlay.offsetHeight === innerHeight,
+    };
+  });
+  assert.deepEqual(backdrop, {
+    blur: "blur(8px)",
+    duration: "2s",
+    pointerEvents: "none",
+    coversViewport: true,
+  });
+  const card = await transition.locator(".phase-transition__card").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      background: style.backgroundColor,
+      animation: style.animationName,
+      centered: Math.abs(element.offsetLeft + element.offsetWidth / 2 - innerWidth / 2) <= 1
+        && Math.abs(element.offsetTop + element.offsetHeight / 2 - innerHeight / 2) <= 1,
+      fits: element.offsetLeft > 0 && element.offsetTop > 0 && element.scrollWidth <= element.clientWidth,
+    };
+  });
+  assert.deepEqual(card, {
+    background: phaseBackgrounds[index],
+    animation: reducedMotion ? "none" : "phase-transition-bounce",
+    centered: true,
+    fits: true,
+  });
+  await transition.waitFor({ state: "detached" });
+}
+
 async function checkActivityHint(page, step) {
   const hint = page.locator(".activity-hint");
   const phase = phaseIndex(step);
@@ -480,9 +524,15 @@ test("o professor pode encerrar expedições, excluir o histórico e excluir uma
   await button(student, "Aceitar a expedição").click();
   await wait(text(student, "Girar o objeto muda sua identidade ou apenas o ângulo de observação?"));
   await checkActivityHint(student, "protocol");
+  await student.setViewportSize({ width: 320, height: 568 });
   await button(student, "Iniciar fase 1").click();
   await wait(text(student, "Atividade 1 de 18"));
   await checkPhaseStyle(student, "classification");
+  await checkPhaseTransition(student, "classification");
+  await student.setViewportSize({ width: 393, height: 852 });
+  await student.reload();
+  await wait(text(student, "Atividade 1 de 18"));
+  assert.equal(await student.locator(".phase-transition").count(), 0);
   await checkActivityHint(student, "classification");
   await student.emulateMedia({ reducedMotion: "reduce" });
   await checkPhaseStyle(student, "classification", true);
@@ -525,7 +575,13 @@ test("o professor pode encerrar expedições, excluir o histórico e excluir uma
   for (const [index, step] of numbered.entries()) {
     if (index < 2) continue;
     await wait(text(student, `Atividade ${index + 1} de 18`));
-    await checkPhaseStyle(student, step);
+    const reducedMotion = step === "build-molecule";
+    await checkPhaseStyle(student, step, reducedMotion);
+    await checkPhaseTransition(student, step, reducedMotion);
+    if (reducedMotion) {
+      await student.emulateMedia({ reducedMotion: "no-preference" });
+      await student.setViewportSize({ width: 393, height: 852 });
+    }
     await checkActivityHint(student, step);
     if (step === "build-molecule") {
       for (const atom of ["H", "Cl", "Br", "F"]) await button(student, atom).click();
@@ -557,6 +613,10 @@ test("o professor pode encerrar expedições, excluir o histórico e excluir uma
       await button(student, "Voltar à atividade").click();
       await wait(choices.locator("[data-correct]"));
       assert.equal(await choices.getByRole("radio").last().isDisabled(), true);
+    }
+    if (step === "qv1b") {
+      await student.emulateMedia({ reducedMotion: "reduce" });
+      await student.setViewportSize({ width: 1280, height: 800 });
     }
     await choices.getByRole("button", { name: /^Continuar/ }).click();
   }
