@@ -1,77 +1,94 @@
 # MiraCast
 
-Aplicação web gamificada para o ensino de estereoquímica. A expedição reúne atividades de orientação espacial, quiralidade e atividade óptica.
+**Aplicação web gamificada para o ensino de estereoquímica com visualização molecular 3D.**
 
-## Executar
+O MiraCast foi desenvolvido como Trabalho de Conclusão de Curso em Sistemas de Informação. O projeto oferece a professores e estudantes uma expedição didática para explorar orientação espacial, geometria tetraédrica, quiralidade, enantiomeria e atividade óptica.
 
-Use Node.js 24. No diretório do projeto:
+[Como usar](#como-usar) · [Execução local](#execução-local) · [Validação](#validação) · [Como citar](#como-citar)
+
+## A expedição
+
+O percurso reúne 18 atividades, da classificação de representações espaciais à conclusão, com orientações da Dra. Mira, desafios interativos e explicações para as alternativas incorretas. As respostas objetivas compõem a pontuação automática. As respostas abertas ficam disponíveis para leitura do professor.
+
+| Fase | Tema |
+| --- | --- |
+| 1 | Orientação espacial |
+| 2 | Carbono tetraédrico |
+| 3 | Imagens no espelho |
+| 4 | Quiralidade em outra molécula |
+| 5 | As duas formas do cristal |
+
+Ao entrar em uma fase, um cartão apresenta seu nome e sua cor por dois segundos, com fundo desfocado. A transição respeita a preferência por movimento reduzido. Na conclusão, o estudante pode rever respostas e explicações, consultar as conquistas e imprimir ou salvar em PDF o certificado de conclusão da expedição.
+
+## Como usar
+
+1. **Professor.** Entre com e-mail e senha, crie uma turma em **Minhas turmas** e compartilhe o código de dez caracteres ou o link de convite.
+2. **Estudante.** Informe seu nome e o código da turma, ou abra o link de convite. Aguarde na sala de espera até o professor iniciar a expedição.
+3. **Acompanhamento.** Em **Alunos e progresso**, o professor acompanha as etapas, as respostas e as questões com mais erros. O estudante pode recarregar a mesma aba e retomar a sessão e os rascunhos.
+4. **Encerramento.** Ao encerrar a expedição, o código deixa de aceitar novos ingressos e envios, e os resultados passam para **Expedições anteriores**. Para outra aplicação, crie uma nova turma e compartilhe o novo código.
+
+Em **Expedições anteriores**, o professor pode excluir uma expedição e seus resultados, mantendo a turma encerrada. O botão **×** em **Minhas turmas** exclui definitivamente a turma, suas participações, respostas e histórico após confirmação. As identidades anônimas do Supabase Auth têm ciclo de vida próprio e permanecem registradas após essa operação. [Sessões anônimas do Supabase](https://supabase.com/docs/guides/auth/auth-anonymous#automatic-cleanup)
+
+### Visualização molecular
+
+- Em **Tente sobrepor**, use **Abrir visualização molecular 3D** para comparar as duas formas lado a lado ou sobrepor seus centros e examinar a disposição dos ligantes.
+- Em **Compare as duas formas do cristal**, use **Explorar o cristal em 3D** para alternar entre a vista individual e a comparação.
+- Gire o modelo com mouse, toque ou setas do teclado. Use a roda do mouse, a pinça ou o controle deslizante para ajustar o zoom. Feche com **Voltar à atividade**, Esc ou o botão Voltar do navegador para retomar a atividade com a opção selecionada.
+
+As duas visualizações usam um modelo didático de bromoclorofluorometano (CHClBrF), com geometria tetraédrica idealizada e comprimentos normalizados. A forma espelhada é gerada por reflexão das coordenadas, preservando a conectividade e as distâncias. [Geometria do modelo](src/utils/moleculeGeometry.ts) · [PubChem, CID 79058](https://pubchem.ncbi.nlm.nih.gov/compound/79058)
+
+## Execução local
+
+Use **Node.js 24**, npm e um projeto Supabase com o esquema descrito abaixo. Para as visualizações 3D, use um navegador com WebGL 2. [Three.js WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html)
 
 ```sh
+git clone https://github.com/StenioEric/miracast.git
+cd miracast
 npm ci
+cp .env.example .env.local
+```
+
+Preencha o arquivo `.env.local` a partir do [modelo de configuração](.env.example).
+
+| Variável | Valor esperado |
+| --- | --- |
+| `VITE_SUPABASE_URL` | URL do projeto Supabase |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Chave pública com prefixo `sb_publishable_` |
+| `VITE_PASSWORD_MIN_LENGTH` | Mínimo de caracteres exigido pelo Supabase Auth. O formulário usa 8 por padrão. |
+| `VITE_PASSWORD_REQUIRED_GROUPS` | Grupos exigidos pelo Supabase Auth. Informe `lower`, `upper`, `digit` ou `symbol`, separados por vírgulas. |
+
+Use apenas a chave pública nas variáveis do frontend. Mantenha credenciais administrativas e o arquivo `.env.local` fora do versionamento. [Chaves de API do Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
+
+```sh
 npm run dev
 ```
 
-Abra a URL exibida pelo Vite. O fluxo do professor usa o projeto Supabase que possui as tabelas `profiles` e `turmas`.
+Abra a URL exibida pelo Vite. Reinicie o servidor de desenvolvimento após editar as variáveis.
 
-## Configurar o acesso
+### Banco de dados e autenticação
 
-1. Copie `.env.example` para `.env.local` e preencha a URL do projeto e a chave `sb_publishable_...`. Reinicie o Vite após alterar essas variáveis.
-2. No Supabase, verifique se o cadastro com e-mail e senha está habilitado. Mantenha configurado o envio de e-mails de confirmação e recuperação. Em `.env.local`, use `VITE_PASSWORD_MIN_LENGTH` e `VITE_PASSWORD_REQUIRED_GROUPS` com as mesmas regras do Authentication. O formulário usa oito caracteres como mínimo padrão. O segundo valor aceita uma lista separada por vírgulas com `lower`, `upper`, `digit` e `symbol`, conforme os grupos exigidos.
-3. Em **Authentication → URL Configuration**, configure a **Site URL** do MiraCast e permita duas URLs de redirecionamento para cada ambiente. Para o Vite em `http://localhost:5173`, use:
-   - `http://localhost:5173/?auth=confirmacao`
-   - `http://localhost:5173/?auth=recuperacao`
+O ambiente usado pela aplicação já contém as tabelas `profiles` e `turmas`, o provisionamento do perfil de professor no cadastro, a geração do código da turma e as políticas de acesso por proprietário. Uma nova instância precisa desse esquema-base antes de receber as migrações abaixo. A [migração de demonstração](supabase/migrations/20261122000000_professor_access.sql) usa o esquema legado `miracast_rooms` e serve ao fluxo de demonstração e ao teste desse esquema.
 
-O projeto fornecido já cria o perfil de professor no cadastro por e-mail. As políticas da tabela `turmas` limitam a leitura, a criação e a edição ao professor proprietário. A aplicação envia apenas o nome ao criar ou renomear uma turma. O banco atribui o proprietário e gera o código.
+Aplique as migrações da expedição na ordem a seguir.
 
-A [migração de demonstração](supabase/migrations/20261122000000_professor_access.sql) atende ao esquema anterior `miracast_rooms`. Ela serve às bases de teste e de demonstração que usam esse esquema. Para o projeto com `profiles` e `turmas`, use as políticas já aplicadas.
+1. [Vínculo de alunos e progresso por turma](supabase/migrations/20261123025101_vincula_alunos_as_turmas.sql)
+2. [Histórico das expedições](supabase/migrations/20261125232124_expedition_history.sql)
+3. [Encerramento e exclusão de expedições](supabase/migrations/20261125232148_fecha_e_exclui_expedicoes.sql)
 
-## Testar o fluxo do professor
+No Supabase Auth, habilite o cadastro por e-mail e a entrada anônima. Configure o envio de e-mails de confirmação e recuperação. Em **Authentication → URL Configuration**, ajuste a **Site URL** e permita os redirecionamentos de cada ambiente. Para a URL padrão do Vite, use `http://localhost:5173/?auth=confirmacao` e `http://localhost:5173/?auth=recuperacao`. Abra os links no mesmo navegador usado para solicitá-los. [Autenticação por senha](https://supabase.com/docs/guides/auth/passwords) · [URLs de redirecionamento](https://supabase.com/docs/guides/auth/redirect-urls)
 
-1. Escolha **Entrar como Professor** e **Criar conta**. Informe seu e-mail e uma senha conforme os requisitos exibidos. Se a confirmação estiver ativa, abra o link no mesmo navegador em que solicitou o cadastro. O link pode abrir em outra aba.
-2. Entre, crie uma turma, renomeie-a e recarregue a página. A sessão e a turma devem aparecer novamente.
-3. Saia e entre com outra conta de professor. Confira que o painel contém apenas as turmas dessa conta.
-4. Em **Esqueci minha senha**, solicite o link e abra-o no mesmo navegador. Salve a nova senha e entre novamente.
+## Arquitetura
 
-## Entrada dos alunos por código
+| Área | Implementação |
+| --- | --- |
+| Interface | React, TypeScript e CSS, compilados pelo Vite. As [telas](src/pages) têm arquivos TSX e CSS próprios e reutilizam [componentes compartilhados](src/components). |
+| Percurso e avaliação | [Fases, sequência e pontuação](src/domain/expedition.ts), [questões e feedback](src/domain/questions.ts) e [rotas das atividades](src/navigation/ActivityRoutes.tsx). |
+| Visualização 3D | Three.js no navegador, com o [visualizador molecular](src/components/MoleculeViewer) carregado sob demanda. |
+| Persistência e acesso | Supabase Auth e Postgres, integrados pelos [serviços](src/services). As políticas permitem ao professor acessar suas turmas e as funções da expedição limitam cada estudante à própria participação. |
 
-A [migração de expedições por turma](supabase/migrations/20261123025101_vincula_alunos_as_turmas.sql) acrescenta o estado de início e o registro de participações e respostas vinculados a `turmas.id`. Em seguida, aplique a [migração de histórico](supabase/migrations/20261125232124_expedition_history.sql) e a [migração de encerramento e exclusão](supabase/migrations/20261125232148_fecha_e_exclui_expedicoes.sql) no projeto que atende à aplicação web. O projeto deve permitir **Anonymous Users** em **Authentication → Sign In / Providers**. Assim o Supabase cria uma sessão para o aluno, que informa apenas nome e código. [Sessões anônimas do Supabase](https://supabase.com/docs/guides/auth/auth-anonymous)
+As orientações de manutenção e o padrão de commits estão no [AGENTS.md](AGENTS.md).
 
-1. O professor abre uma turma e compartilha o código de dez caracteres ou o link de convite, que preenche o código para o aluno.
-2. Cada aluno informa o nome e o código e aguarda na sala de espera.
-3. O professor seleciona **Iniciar expedição**. A sala de espera e a lista de alunos são atualizadas automaticamente.
-4. À medida que o aluno avança, o professor vê as etapas, as respostas e os itens com mais erros em **Alunos e progresso**. Em **Encerrar expedição**, o código da turma fica fechado para novos ingressos e envios. Os resultados ficam em **Expedições anteriores**.
-5. Para repetir a atividade, use **Criar nova turma** e compartilhe o novo código.
-6. Em **Expedições anteriores**, selecione uma expedição e use **Excluir expedição**. Após confirmar, a expedição, as participações e as respostas dela são excluídas do banco. A turma permanece encerrada com seu código desativado.
-
-O código de dez caracteres permite entrar na expedição. O aluno recebe só sua participação, o estado da turma e a contagem de inscritos. Ao recarregar a mesma aba, a sessão e o rascunho continuam disponíveis. O acesso do professor aos resultados segue a propriedade da turma no banco. O modo de expedição que salvava salas e progresso apenas no navegador foi descontinuado. A associação de dados históricos a turmas exige uma correspondência confirmada entre os registros.
-
-## Organização
-
-- `src/pages/` contém as telas. Cada página tem uma pasta com os arquivos TSX e CSS de mesmo nome. Os frames `2003:865` e `2003:1089` aparecem como estados internos da montagem e da sobreposição.
-- `src/navigation/ActivityRoutes.tsx` associa os IDs das 18 atividades às páginas. `src/domain/expedition.ts` define a ordem de avanço e o cálculo da pontuação.
-- `src/components/` contém os layouts compartilhados, campos de resposta e modelos moleculares. As respostas abertas podem ser lidas pelo professor e ficam fora da pontuação automática.
-- `src/services/teacherAuth.ts` integra o cadastro, a sessão e a recuperação de senha. `src/services/teacherClasses.ts` consulta e atualiza `turmas`.
-- `src/services/expeditionAccess.ts` integra o ingresso e o avanço dos alunos ao Supabase.
-
-## Visualização molecular 3D
-
-- Em **Tente sobrepor**, selecione uma alternativa e clique em **Abrir visualização molecular 3D**. Arraste a molécula, ajuste o zoom e use **Comparar enantiômeros**. Em **Tentar sobrepor**, os carbonos centrais ficam alinhados e a imagem espelhada aparece translúcida. **Separar moléculas** retorna à comparação lado a lado. Feche com **Voltar à atividade**, Esc ou o botão Voltar do navegador e confirme que a alternativa continua selecionada antes de verificar a resposta.
-- Na atividade **Compare as duas formas do cristal** (frame `2003:264`), selecione uma alternativa e clique em **Explorar o cristal em 3D** abaixo do modelo esquemático. Compare as estruturas lado a lado, volte ao modelo individual e use **Restaurar posição** para recuperar o ângulo e o zoom iniciais. Ao voltar à atividade, confira a alternativa selecionada e o ajuste do modelo esquemático.
-- Arraste com o mouse ou um dedo para girar. Pelo teclado, coloque o modelo em foco e use as setas. Ajuste o zoom com a roda do mouse, o gesto de pinça ou o controle deslizante. A comparação usa a mesma escala nos dois lados e mantém a imagem espelhada fixa. O enunciado de **Tente sobrepor** descreve o giro do espelho. Girar o original produz a rotação relativa equivalente para testar a sobreposição.
-
-### Modelo e manutenção
-
-O modelo representa uma molécula de bromoclorofluorometano (CHClBrF), a mesma usada nas duas atividades. O carbono está ligado a H, Cl, Br e F. Os dados locais usam a geometria tetraédrica didática do modelo esquemático do MiraCast, com ângulos ideais de aproximadamente 109,47°, comprimentos normalizados e raios gráficos para facilitar a leitura. A legenda e os símbolos das esferas usam a paleta do material existente. [PubChem, CID 79058](https://pubchem.ncbi.nlm.nih.gov/compound/79058)
-
-`src/utils/moleculeGeometry.ts` reúne os átomos, as ligações e o centro de referência. A imagem espelhada reflete as coordenadas em relação ao plano perpendicular a X que passa pelo centro. A reflexão mantém a conectividade e as distâncias e inverte a configuração espacial. Para adicionar um modelo, informe nome, fórmula, centro, elementos, coordenadas e pares de índices das ligações. Indique a quiralidade com base na estrutura para que o botão use o termo adequado. O modo de sobreposição usa o centro fornecido pelo modelo.
-
-`MoleculeViewerButton` abre um diálogo em tela cheia e carrega `MoleculeViewer` sob demanda. O diálogo mantém a atividade montada. Uma entrada no histórico da aba permite usar Voltar dentro do mesmo endereço. Abrir ou fechar o diálogo preserva a seleção, o feedback e o progresso da expedição.
-
-`moleculeScene.ts` usa Three.js diretamente para desenhar esferas, cilindros e símbolos com câmera ortográfica. O componente aplica rotações por quaternions ao grupo inteiro. A cena atualiza em resposta a interações e redimensionamentos e libera o contexto gráfico e os demais recursos ao fechar. A renderização e os controles são executados no navegador com os dados incluídos no projeto. [Documentação do WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer)
-
-A renderização requer WebGL 2. Em caso de indisponibilidade, o botão de retorno permanece acessível. A validação em Chromium e WebKit no Linux inclui larguras de 320, 393, 768 e 1280 px. O teste de navegador abaixo percorre as duas atividades, simula o gesto de pinça no Chromium e verifica o retorno com WebGL 2 indisponível.
-
-## Verificar
+## Validação
 
 ```sh
 npm run lint
@@ -79,15 +96,37 @@ npm run build
 node --test --test-isolation=none tests/*.test.mjs
 ```
 
-O build inclui a checagem de tipos. Os testes automatizados cobrem a sequência de atividades, o cálculo da pontuação, o feedback das alternativas, os estados iniciais dos botões e a estrutura dos componentes compartilhados.
+O build verifica os tipos TypeScript. Os testes automatizados cobrem o percurso, a pontuação, o feedback, a interface e a geometria molecular.
 
-Para executar a jornada do professor e do aluno no navegador, instale o Chromium uma vez com `npx playwright-core install chromium` e rode `npm run test:browser`. Também é possível definir `MIRACAST_CHROMIUM` com o caminho de um Chrome já instalado. O teste simula o Supabase, incluindo falhas de leitura e envio, e roda com dados fictícios.
+Para executar o fluxo completo com dados fictícios e uma API Supabase simulada:
 
-O [teste de histórico](supabase/tests/expedition_history.sql) verifica o encerramento, a exclusão dos resultados e o isolamento entre professores. O [teste da expedição por turma](supabase/tests/class_expeditions.sql) verifica a entrada por código, o bloqueio antes do início, o avanço e o isolamento entre turmas em uma base de teste. Para o esquema anterior, o [teste de isolamento](supabase/tests/professor_access.sql) executa as políticas para duas contas de professor, dois alunos e uma conta sem autorização. Execute o SQL em uma base de teste com as migrações aplicadas. Os registros criados pelo teste são revertidos ao final.
+```sh
+npx playwright-core install chromium
+npm run test:browser
+```
 
-## Pendências
+Para usar um Chrome já instalado, defina `MIRACAST_CHROMIUM` com o caminho para o executável. O teste de navegador cobre a jornada do professor e do aluno, as transições de fase, as visualizações 3D e a recuperação após falhas simuladas.
 
-- **Figma.** Os IDs foram preservados no código. A comparação visual precisa da URL do arquivo Figma Design, além dos IDs. A versão funcional da entrada parte do frame `7:101` e inclui código e nome. A comparação com o frame `15:33` e a confirmação dos enunciados originais continuam pendentes.
-- **Resultados acadêmicos.** Relatórios de pesquisa e diploma requerem definição do conteúdo e dos critérios de emissão.
+Em uma base de teste com o esquema correspondente e as migrações aplicadas, execute os [testes SQL](supabase/tests) para verificar isolamento de acesso, entrada e progresso, encerramento e exclusão de resultados. As transações dos testes revertem os registros de exemplo ao final.
 
-Os conceitos usados nas verificações se baseiam no IUPAC Gold Book. [Quiralidade](https://goldbook.iupac.org/terms/view/C01058) · [Centro de quiralidade](https://goldbook.iupac.org/terms/view/C01060) · [Enantiômero](https://goldbook.iupac.org/terms/view/E02069) · [Atividade óptica](https://goldbook.iupac.org/terms/view/O04303)
+## Como citar
+
+Ao citar o MiraCast em um trabalho acadêmico, inclua o identificador do commit usado. Para obter esse identificador, execute `git rev-parse HEAD` e use o link permanente do commit no GitHub. Adapte o modelo às normas da sua instituição.
+
+> STÊNIO (StenioEric). *MiraCast: aplicação web gamificada para o ensino de estereoquímica*. Software, 2026. GitHub. Commit: [identificador do commit utilizado].
+
+[Repositório MiraCast](https://github.com/StenioEric/miracast) · [Princípios de citação de software da FORCE11](https://force11.org/info/software-citation-principles-published-2016/)
+
+## Referências didáticas
+
+- **IUPAC Gold Book.** [Quiralidade](https://doi.org/10.1351/goldbook.C01058), [centro de quiralidade](https://doi.org/10.1351/goldbook.C01060), [enantiômero](https://doi.org/10.1351/goldbook.E02069) e [atividade óptica](https://doi.org/10.1351/goldbook.O04303).
+- **PubChem.** [Bromoclorofluorometano (CID 79058)](https://pubchem.ncbi.nlm.nih.gov/compound/79058).
+
+## Limites e próximos passos
+
+- A revisão visual com o protótipo original do Figma e a conferência dos enunciados originais continuam pendentes.
+- A definição dos relatórios de pesquisa e dos critérios de emissão de diploma segue como trabalho futuro. O certificado disponível na aplicação registra a conclusão da expedição.
+
+## Licença
+
+Código distribuído sob a [licença MIT](LICENSE).
