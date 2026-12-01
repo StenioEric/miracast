@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 
 import type { Answer, ExpeditionStep } from "./domain/expedition";
+import { PhaseTransition } from "./components/ActivityLayout/ActivityLayout";
 import { ActivityRoutes } from "./navigation/ActivityRoutes";
 import {
   advanceExpedition, getStudentState, joinExpedition, logoutExpedition, supabase,
@@ -346,6 +347,7 @@ function App() {
         retry: failed ? () => advance(step, failed.answer) : undefined,
         onEdit: () => setSave((current) => current?.state === "failed" ? null : current) }}>
       {page}
+      {save?.state === "saved" && <PhaseTransition step={step} previousStep={save.step} />}
     </StudentWorkContext.Provider>;
   }
 

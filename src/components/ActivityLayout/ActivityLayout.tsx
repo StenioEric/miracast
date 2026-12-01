@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { activities, activityProgress, expeditionPhases, phaseIndex } from "../../domain/expedition";
+import { activities, activityProgress, expeditionPhases, nextStep, phaseIndex } from "../../domain/expedition";
 import type { ExpeditionStep } from "../../domain/expedition";
 import { activityHints } from "../../domain/questions";
 import { DraMiraAvatar } from "../DraMiraAvatar/DraMiraAvatar";
@@ -21,6 +22,25 @@ type ActivityLayoutProps = {
   footer?: ReactNode;
   children: ReactNode;
 };
+
+export function PhaseTransition({ step, previousStep }: { step: ExpeditionStep; previousStep: ExpeditionStep }) {
+  const [dismissed, setDismissed] = useState(false);
+  const index = phaseIndex(step);
+  const phase = expeditionPhases[index];
+  if (dismissed || phase?.first !== step || nextStep(previousStep) !== step) return null;
+
+  return (
+    <div className="phase-transition" data-phase={index + 1} aria-hidden="true"
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setDismissed(true);
+      }}>
+      <div className="phase-transition__card">
+        <p>Fase {index + 1}</p>
+        <p>{phase.title}</p>
+      </div>
+    </div>
+  );
+}
 
 export function ActivityLayout({
   step, frame, frameInContent, title, stage, guidance,

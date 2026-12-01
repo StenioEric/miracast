@@ -4,19 +4,19 @@
   --progress-border: var(--border-size) solid var(--white);
 }
 
-.page[data-phase="2"] {
+:is(.page, .phase-transition)[data-phase="2"] {
   --page-bg: #4a2a82;
 }
 
-.page[data-phase="3"] {
+:is(.page, .phase-transition)[data-phase="3"] {
   --page-bg: #3d5598;
 }
 
-.page[data-phase="4"] {
+:is(.page, .phase-transition)[data-phase="4"] {
   --page-bg: #a62b40;
 }
 
-.page[data-phase="5"] {
+:is(.page, .phase-transition)[data-phase="5"] {
   --page-bg: #194c63;
 }
 
@@ -103,10 +103,69 @@
   border-inline-start-color: currentColor;
 }
 
+.phase-transition {
+  --page-bg: var(--teal);
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(var(--space-3), 5vmin, var(--space-8));
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(.5rem);
+  pointer-events: none;
+  animation: phase-transition-hide 2s step-end forwards;
+}
+
+.phase-transition__card {
+  inline-size: min(100%, 32rem);
+  display: grid;
+  gap: var(--space-2);
+  padding: clamp(var(--space-4), 6vmin, var(--space-8));
+  border: var(--border-size) solid var(--cream);
+  border-radius: var(--radius-card);
+  background: var(--page-bg);
+  box-shadow: var(--shadow);
+  color: var(--white);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.phase-transition__card p:first-child {
+  color: var(--cream);
+  font-size: var(--font-body);
+  font-weight: 900;
+}
+
+.phase-transition__card p:last-child {
+  font-size: var(--font-title);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page[data-phase]:has(.activity-objective) :is(.page-header, .activity-objective) {
     animation: activity-phase-enter 450ms ease-out;
   }
+
+  .phase-transition__card {
+    animation: phase-transition-bounce 650ms ease-out;
+  }
+}
+
+@media print {
+  .phase-transition { display: none; }
+}
+
+@keyframes phase-transition-hide {
+  to { visibility: hidden; }
+}
+
+@keyframes phase-transition-bounce {
+  0% { transform: translateY(.75rem) scale(.94); }
+  42% { transform: translateY(-.75rem) scale(1.02); }
+  70% { transform: translateY(.125rem); }
+  100% { transform: translateY(0); }
 }
 
 @keyframes activity-phase-enter {
