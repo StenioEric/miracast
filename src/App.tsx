@@ -13,7 +13,7 @@ import {
 } from "./services/teacherAuth";
 import type { AuthPurpose } from "./services/teacherAuth";
 import {
-  createTeacherClass, deleteArchivedExpedition, getTeacherClass, listTeacherClasses,
+  createTeacherClass, deleteArchivedExpedition, deleteTeacherClass, getTeacherClass, listTeacherClasses,
   manageTeacherExpedition, renameTeacherClass,
 } from "./services/teacherClasses";
 import type { TeacherClass, TeacherClassState } from "./services/teacherClasses";
@@ -166,7 +166,8 @@ function useRemoteData(screen: Screen, user: User | null | undefined, teacherAut
     };
   }, [screen, userId, enabled, revision]);
 
-  return enabled && snapshot?.screen === screen && snapshot.userId === userId ? snapshot : null;
+  const current = enabled && snapshot?.screen === screen && snapshot.userId === userId ? snapshot : null;
+  return [current, setSnapshot] as const;
 }
 
 function App() {
@@ -179,7 +180,7 @@ function App() {
   const working = useRef(false);
   const [revision, setRevision] = useState(0);
   const access = useTeacherAccess(user);
-  const remote = useRemoteData(screen, user, access?.allowed === true, revision);
+  const [remote, setRemoteSnapshot] = useRemoteData(screen, user, access?.allowed === true, revision);
   const authCallback = useRef<Promise<string> | null>(null);
 
   useEffect(() => {
@@ -398,8 +399,21 @@ function App() {
           onRetry={() => setRevision((value) => value + 1)} />;
         return <ProfessorDashboard
           rooms={data.rooms}
+          status={status}
           onCreateRoom={() => goTo({ id: "create-room" })}
           onOpenRoom={(roomCode) => goTo({ id: "room", roomCode })}
+          onDeleteRoom={async (id) => {
+            setStatus("");
+            await deleteTeacherClass(id);
+            setRemoteSnapshot((current) => {
+              if (current?.screen !== screen || current.userId !== user.id || current.data?.kind !== "dashboard") {
+                return current;
+              }
+              const rooms = current.data.rooms.filter((room) => room.id !== id);
+              return { ...current, data: { kind: "dashboard", rooms } };
+            });
+            setStatus("Turma excluída.");
+          }}
           onBack={() => leave()}
         />;
       case "create-room":

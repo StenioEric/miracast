@@ -1,7 +1,7 @@
 import { client } from "./expeditionAccess";
 import type { Participant } from "./expeditionAccess";
 
-export type TeacherClass = { code: string; name: string };
+export type TeacherClass = { id: string; code: string; name: string };
 export type ClassParticipant = Omit<Participant, "roomCode">;
 export type ExpeditionHistory = { id: string; started_at: string; ended_at: string };
 export type TeacherClassState = {
@@ -13,7 +13,7 @@ export type TeacherClassState = {
   participants: ClassParticipant[];
 };
 
-const classFields = "code:codigo, name:nome";
+const classFields = "id, code:codigo, name:nome";
 
 export async function listTeacherClasses(): Promise<TeacherClass[]> {
   const { data, error } = await client().from("turmas").select(classFields).order("nome").order("codigo");
@@ -23,7 +23,7 @@ export async function listTeacherClasses(): Promise<TeacherClass[]> {
 
 export async function getTeacherClass(code: string): Promise<TeacherClassState | null> {
   const api = client();
-  const { data, error } = await api.from("turmas").select("id, code:codigo, name:nome").eq("codigo", code).maybeSingle();
+  const { data, error } = await api.from("turmas").select(classFields).eq("codigo", code).maybeSingle();
   if (error) throw new Error("Não foi possível carregar a turma.");
   if (!data) return null;
 
@@ -49,7 +49,7 @@ export async function getTeacherClass(code: string): Promise<TeacherClassState |
   }
 
   return {
-    room: { code: data.code, name: data.name },
+    room: data,
     startedAt: expedition.data?.started_at ?? null,
     closed: Boolean(closure.data || (closure.error && !expedition.data && history.data?.length)),
     history: history.data ?? [],
@@ -68,6 +68,13 @@ export async function renameTeacherClass(code: string, name: string) {
   const { data, error } = await client().from("turmas")
     .update({ nome: name.trim() }).eq("codigo", code).select(classFields).maybeSingle();
   if (error || !data) throw new Error("Não foi possível renomear a turma.");
+}
+
+export async function deleteTeacherClass(id: string) {
+  const { data, error } = await client().from("turmas")
+    .delete().eq("id", id).select("id").maybeSingle();
+  if (error) throw new Error("Não foi possível excluir a turma. Tente novamente.");
+  if (!data) throw new Error("A turma já foi excluída ou não está disponível.");
 }
 
 export async function manageTeacherExpedition(code: string, action: "start" | "end", startedAt?: string) {
