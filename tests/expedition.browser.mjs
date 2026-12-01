@@ -23,6 +23,7 @@ function classroomApi() {
   let participant = null;
   let readsFail = false;
   let writesFail = false;
+  let classDeleteRequests = 0;
   let advanceRequests = 0;
   let registrations = 0;
   let historyEnabled = false;
@@ -69,6 +70,17 @@ function classroomApi() {
           assert.equal(body.nome, saved.name);
           savedRooms.set(saved.code, saved);
           return send(saved, 201);
+        }
+        if (method === "DELETE") {
+          classDeleteRequests++;
+          if (writesFail) return send({ message: "Exclusão indisponível" }, 403);
+          const saved = [...savedRooms.values()].find(({ id }) => id === filter("id"));
+          if (!saved) return send([]);
+          savedRooms.delete(saved.code);
+          activeRooms.delete(saved.id);
+          closedRooms.delete(saved.id);
+          if (participant?.roomCode === saved.code) participant = null;
+          return send([{ id: saved.id }]);
         }
         return send([...savedRooms.values()].filter((item) => !filter("codigo") || item.code === filter("codigo")));
       case "/rest/v1/miracast_expeditions":
@@ -153,6 +165,7 @@ function classroomApi() {
     respond,
     get registrations() { return registrations; },
     get advanceRequests() { return advanceRequests; },
+    get classDeleteRequests() { return classDeleteRequests; },
     enableHistory() { historyEnabled = true; },
     failReads(value) { readsFail = value; },
     failWrites(value) { writesFail = value; },
@@ -355,7 +368,7 @@ async function checkCrystalViewer(page) {
   }
 }
 
-test("a expedição encerra o código, permite excluir o histórico e exige uma nova turma", { timeout: 90_000 }, async (t) => {
+test("o professor pode encerrar expedições, excluir o histórico e excluir uma turma", { timeout: 90_000 }, async (t) => {
   process.env.VITE_SUPABASE_URL = databaseHost;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_browser_test";
   process.env.VITE_PASSWORD_MIN_LENGTH = "8";
@@ -631,4 +644,32 @@ test("a expedição encerra o código, permite excluir o histórico e exige uma 
   await wait(heading(newStudent, "Você está na turma Estereoquímica B!"));
   await button(teacher, "Iniciar expedição").click();
   await wait(button(teacher, "Encerrar expedição"));
+
+  await button(teacher, "Voltar ao painel").click();
+  const deleteRoom = button(teacher, "Excluir turma Estereoquímica A (A1B2C3D4E5)");
+  const confirmation = teacher.getByRole("dialog", { name: "Excluir turma?" });
+  await deleteRoom.click();
+  await wait(confirmation);
+  assert.match(await confirmation.innerText(), /Estereoquímica A \(A1B2C3D4E5\).*excluídos definitivamente/s);
+  assert.equal(await button(confirmation, "Cancelar").evaluate((element) => document.activeElement === element), true);
+  await button(confirmation, "Cancelar").click();
+  await confirmation.waitFor({ state: "hidden" });
+  assert.equal(api.classDeleteRequests, 0);
+  assert.equal(await deleteRoom.evaluate((element) => document.activeElement === element), true);
+
+  api.failWrites(true);
+  await deleteRoom.click();
+  await button(confirmation, "Excluir definitivamente").click();
+  await wait(confirmation.getByRole("alert"));
+  assert.equal(api.classDeleteRequests, 1);
+  api.failWrites(false);
+  await button(confirmation, "Excluir definitivamente").click();
+  await confirmation.waitFor({ state: "hidden" });
+  await wait(text(teacher, "Turma excluída."));
+  assert.equal(api.classDeleteRequests, 2);
+  assert.equal(await heading(teacher, "Estereoquímica A").count(), 0);
+  await wait(heading(teacher, "Estereoquímica B"));
+  await teacher.reload();
+  await wait(heading(teacher, "Estereoquímica B"));
+  assert.equal(await heading(teacher, "Estereoquímica A").count(), 0);
 });
