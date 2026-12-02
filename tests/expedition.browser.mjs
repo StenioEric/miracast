@@ -546,6 +546,7 @@ test("o professor pode encerrar expedições, excluir o histórico e excluir uma
 
   await wait(text(student, "Atividade 2 de 18"));
   await checkPhaseStyle(student, "rotation-identity");
+  await wait(button(student, "Pausar giro"));
   const explanation = "O cubo continua sendo o mesmo objeto depois de girar.";
   await student.locator("textarea").fill(explanation);
   await checkActivityHint(student, "rotation-identity");
@@ -554,9 +555,21 @@ test("o professor pode encerrar expedições, excluir o histórico e excluir uma
   await wait(text(student, "Conexão temporariamente indisponível. O que você digitou continua nesta tela."));
   assert.equal(await student.locator("textarea").inputValue(), explanation);
   api.failReads(false);
+  await student.emulateMedia({ reducedMotion: "reduce" });
   await student.reload();
   await wait(text(student, "Atividade 2 de 18"));
   assert.equal(await student.locator("textarea").inputValue(), explanation);
+  const cube = student.locator(".girar-identidade__cubo");
+  const initialAngle = await cube.evaluate((element) => getComputedStyle(element).transform);
+  await wait(text(student, "Cubo em pausa"));
+  assert.equal(await cube.evaluate((element) => element.getAnimations()[0].playState), "paused");
+  await button(student, "Iniciar giro").click();
+  await student.waitForFunction((angle) =>
+    getComputedStyle(document.querySelector(".girar-identidade__cubo")).transform !== angle, initialAngle);
+  await button(student, "Pausar giro").click();
+  await wait(text(student, "Cubo em pausa"));
+  assert.equal(await cube.evaluate((element) => element.getAnimations()[0].playState), "paused");
+  await student.emulateMedia({ reducedMotion: "no-preference" });
 
   await student.locator("textarea").fill("a".repeat(2000));
   await button(student, "identidade").click();

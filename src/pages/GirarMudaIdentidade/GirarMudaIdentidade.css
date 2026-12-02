@@ -14,6 +14,11 @@
   height: 76px;
   transform-style: preserve-3d;
   animation: girar-identidade__rotacao 5s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.girar-identidade__cubo[data-rotating="true"] {
+  animation-play-state: running;
 }
 
 .girar-identidade__face {
@@ -62,6 +67,10 @@
   text-align: center;
 }
 
+.girar-identidade__controle {
+  justify-self: center;
+}
+
 .girar-identidade__formulario {
   display: grid;
   gap: var(--space-3);
@@ -94,10 +103,4 @@
   clip: rect(0, 0, 0, 0);
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .girar-identidade__cubo {
-    animation: none;
-  }
 }

@@ -1,4 +1,5 @@
 import { useStudentDraft } from "../../components/StudentWork/studentWork";
+import { useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 
 import type { Answer } from "../../domain/expedition";
@@ -21,9 +22,24 @@ const supportIdeas = [
   "continua",
 ];
 
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const preference = window.matchMedia(reducedMotionQuery);
+  preference.addEventListener("change", onChange);
+  return () => preference.removeEventListener("change", onChange);
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia(reducedMotionQuery).matches;
+}
+
 export function GirarMudaIdentidade({ onContinue }: GirarMudaIdentidadeProps) {
   const [answer, setAnswer] = useStudentDraft("rotation-answer", "");
   const [selectedIdeas, setSelectedIdeas] = useStudentDraft<string[]>("rotation-ideas", []);
+  const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion, () => true);
+  const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
+  const rotating = rotationChoice ?? !reducedMotion;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,15 +67,22 @@ export function GirarMudaIdentidade({ onContinue }: GirarMudaIdentidadeProps) {
       </PageFooter>}
     >
       <ContentCard aria-label="Pergunta sobre rotação">
-        <div className="girar-identidade__cubo-area" role="img" aria-label="Cubo girando">
-          <div className="girar-identidade__cubo">
+        <div className="girar-identidade__cubo-area" role="img" aria-label="Cubo em perspectiva">
+          <div className="girar-identidade__cubo" data-rotating={rotating}>
             <span className="girar-identidade__face girar-identidade__face--traseira" />
             <span className="girar-identidade__face girar-identidade__face--superior" />
             <span className="girar-identidade__face girar-identidade__face--lateral" />
             <span className="girar-identidade__face girar-identidade__face--frontal" />
           </div>
         </div>
-        <p className="girar-identidade__legenda">cubo girando...</p>
+        <p className="girar-identidade__legenda" role="status">
+          {rotating ? "cubo girando..." : "Cubo em pausa"}
+        </p>
+        <div className="girar-identidade__controle">
+          <Button type="button" variant="secondary" onClick={() => setRotationChoice(!rotating)}>
+            {rotating ? "Pausar giro" : "Iniciar giro"}
+          </Button>
+        </div>
         <h2>O cubo mudou de identidade ao girar? Escreva sua resposta explicando o motivo.</h2>
 
         <form id="resposta-giro" className="girar-identidade__formulario" onSubmit={handleSubmit}>
